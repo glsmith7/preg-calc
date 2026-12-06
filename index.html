@@ -117,7 +117,7 @@ a {color:#075e59}
 <h2 id="result-title">Results</h2>
 <button type="button" id="copy-all" disabled>Copy all</button>
 <button type="button" id="copy-text" disabled>Text only</button>
-<button type="button" id="copy-short" disabled>Short</button>
+<button type="button" id="copy-short" disabled>Short</button><button type="button" id="download-word" disabled>Download Word</button>
 </div>
 <p id="copy-status" class="hint" role="status"></p>
 <div id="live" aria-live="polite">
@@ -264,7 +264,7 @@ function dueDate(method, anchor, weeks, days, cycleLength) {
   }
 }
 
-const copyModes = {"copy-all": "all", "copy-text": "text", "copy-short": "short"};
+const copyModes = {"copy-all": "all", "copy-text": "text", "copy-short": "short", "download-word": "word"};
 let copyHighlightTimer;
 
 function clearCopyHighlight() {
@@ -272,11 +272,53 @@ function clearCopyHighlight() {
   for (const id of Object.keys(copyModes)) byId(id).classList.remove("copied");
 }
 
+function saveWordReport(rows, filename) {
+  const palette = [];
+  function index(value) {
+    const rgb = value.startsWith("#") ? value.slice(1).match(/../g).map(n => parseInt(n,16))
+      : (value.match(/\d+/g) || []).slice(0,3).map(Number);
+    if (rgb.length !== 3) return 0;
+    const color = "\\red" + rgb[0] + "\\green" + rgb[1] + "\\blue" + rgb[2] + ";";
+    if (!palette.includes(color)) palette.push(color);
+    return palette.indexOf(color) + 1;
+  }
+
+  function escape(text) {
+    return text.replace(/[\\{}]|[^\x20-\x7e]/g, char => {
+      if (/[\\{}]/.test(char)) return "\\" + char;
+      const unit = char.charCodeAt(0);
+      return "\\u" + (unit > 32767 ? unit - 65536 : unit) + "?";
+    });
+  }
+
+  const body = rows.map(({text,size,color,after,bold,bullet,source,panel}) => {
+    const fill = panel ? index(panel) : 0;
+    const shade = fill ? "\\shading10000\\cfpat" + fill + "\\cbpat" + fill : "";
+    const link = source ? ' {\\field{\\*\\fldinst HYPERLINK "' + escape(source) +
+      '"}{\\fldrslt{\\ul\\fs16\\cf' + index("#075e59") + ' see source}}}' : "";
+    return "\\pard\\sa" + after * 20 + shade + (bullet ? "\\li360\\fi-240\\tx360" : "") +
+      "\\f0\\fs" + size * 2 + "\\cf" + index(color) + " " + (bullet ? "\\bullet\\tab " : "") +
+      (bold ? "{\\b " + escape(text) + "}" : escape(text)) + link + "\\par";
+  }).join("\n");
+
+  const rtf = "{\\rtf1\\ansi\\deff0\\uc1{\\fonttbl{\\f0\\fswiss Calibri;}}{\\colortbl;" +
+    palette.join("") + "}\n" + body + "\n}";
+  const url = URL.createObjectURL(new Blob([rtf], {type:"application/rtf"}));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 function copyResult(mode, button) {
   clearCopyHighlight();
   const rich = document.createElement("div");
   rich.style.cssText = "font-family:Calibri,Arial,sans-serif;font-size:11pt;color:#16303a";
   const plain = [];
+  const rows = [];
+  let richTarget = rich;
+  let panel = "";
 
   function styledText(content, size, color, bold = false) {
     const text = document.createElement(bold ? "strong" : "span");
@@ -298,8 +340,9 @@ function copyResult(mode, button) {
     const content = byId(id).textContent;
     const p = copyParagraph(after);
     p.append(styledText(content, size, color, bold));
-    rich.append(p);
+    richTarget.append(p);
     plain.push(content);
+    rows.push({text:content, size, color, after, bold, panel});
   }
 
   const labelColor = "#425861";
@@ -323,8 +366,15 @@ function copyResult(mode, button) {
       item.append(p);
       list.append(item);
       plain.push("• " + milestone.textContent);
+      rows.push({text:milestone.textContent, size:11, color:bodyColor, after:2, bullet:true});
     }
     rich.append(list);
+  }
+
+  if (mode === "word") {
+    saveWordReport(rows, "pregnancy-calculator-results.rtf");
+    byId("copy-status").textContent = "Word file downloaded.";
+    return;
   }
 
   const text = plain.join("\r\n");
