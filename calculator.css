@@ -1,0 +1,6 @@
+#edd {font-size:1.65rem; line-height:1.2; color:#075e59}
+.date-field {position:relative; display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:6px}
+.date-field input[type=text] {min-width:0}
+.date-field .calendar {position:absolute; right:0; bottom:0; width:42px; height:1px; opacity:0; pointer-events:none}
+.date-field button {padding-inline:9px}
+.date-preview {margin:4px 0 0}
