@@ -9,6 +9,15 @@
 <link rel="stylesheet" href="./calculator.css">
 </head>
 <body>
+<div class="calculator-shell">
+<nav class="calculator-menu card" aria-labelledby="calculator-menu-title">
+  <h2 id="calculator-menu-title">Calculators</h2>
+  <ul>
+    <li><a href="../eds/">hEDS criteria</a></li>
+    <li><a href="../preg-calc/" aria-current="page">Pregnancy dating</a></li>
+    <li><a href="../framingham/">Framingham risk</a></li>
+  </ul>
+</nav>
 <main>
 <header><h1>Pregnancy dating calculator</h1><p>Estimated due date and gestational age</p></header>
 <noscript><p>Enable JavaScript in your browser to calculate dates locally.</p></noscript>
@@ -93,8 +102,10 @@
 <p>The signed difference is the patient-reported LMP-based EDD minus the primary EDD. The third trimester ends at delivery. Its projected end here is the EDD.
 LMP formula is first day of LMP + 280 days + (cycle length − 28 days). Use the established obstetric EDD for care planning. Confirm uncertain LMP or discordant dating using the clinical record and local protocol.</p>
 <p>Dating references · <a href="https://pubmed.ncbi.nlm.nih.gov/31548039/" target="_blank" rel="noreferrer">SOGC Guideline No. 388</a> · <a href="https://doi.org/10.1097/AOG.0000000000002046" target="_blank" rel="noreferrer">ACOG Committee Opinion No. 700</a> · <a href="https://www.merckmanuals.com/en-ca/professional/gynecology-and-obstetrics/approach-to-the-pregnant-woman-and-prenatal-care/evaluation-of-the-obstetric-patient" target="_blank" rel="noreferrer">Merck Manual</a></p>
+<p class="last-updated">Last updated <time datetime="2026-12-06T11:27:11-07:00">6 Dec 2026, 11:27 MST</time></p>
 </footer>
 </main>
+</div>
 <script defer src="../common-calc-files/v1/export.js"></script>
 <script defer src="./calculator.js"></script>
 </body>
