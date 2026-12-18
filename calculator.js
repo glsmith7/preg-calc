@@ -68,9 +68,17 @@ function dateField(id) {
   calendar.addEventListener("change", applyCalendarDate);
 
   return {
+    isComplete(optional = false) {
+      if (optional && !input.value.trim()) return true;
+      try {
+        dayNumber(isoValue());
+        return true;
+      } catch {
+        return false;
+      }
+    },
     value(optional = false) {
       if (optional && !input.value.trim()) return null;
-      normalizeDate();
       const iso = isoValue();
       try {
         return dayNumber(iso);
@@ -274,7 +282,6 @@ byId("results").addEventListener("keydown", event => {
   }
 });
 updateMethod();
-form.addEventListener("input", clearResults);
 byId("method").addEventListener("change", () => {
   anchorDate.set();
   for (const id of ["weeks", "days"]) byId(id).value = "";
@@ -292,15 +299,24 @@ form.addEventListener("reset", () => {
 });
 
 function calculateIfComplete() {
-  if (form.checkValidity()) form.requestSubmit();
+  // Wait for complete, valid inputs without interrupting date entry.
+  if (!form.checkValidity() || !anchorDate.isComplete() ||
+      !referenceDate.isComplete() || !reportedLmpDate.isComplete(true)) {
+    clearResults();
+    return;
+  }
+  calculate();
 }
 
-form.addEventListener("focusout", event => {
-  if (event.target.matches('input[type="text"], input[type="number"], select') &&
-      !event.relatedTarget?.matches('button[type="submit"], button[type="reset"]')) {
-    calculateIfComplete();
-  }
-});
+function handleInputChange(event) {
+  // Method changes have their own reset handler. Calendar changes are
+  // forwarded by dateField as input events on the corresponding text input.
+  if (event.target.id === "method" || event.target.matches(".calendar")) return;
+  calculateIfComplete();
+}
+
+form.addEventListener("input", handleInputChange);
+form.addEventListener("change", handleInputChange);
 
 form.addEventListener("keydown", event => {
   if (event.key === "Enter" && !event.isComposing &&
@@ -312,6 +328,10 @@ form.addEventListener("keydown", event => {
 
 form.addEventListener("submit", event => {
   event.preventDefault();
+  calculate();
+});
+
+function calculate() {
   clearResults();
   try {
     const method = byId("method").value;
@@ -371,4 +391,4 @@ form.addEventListener("submit", event => {
     byId("error").textContent = error.message;
     byId("error").hidden = false;
   }
-});
+}
